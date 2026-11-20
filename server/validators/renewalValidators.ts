@@ -48,5 +48,6 @@ export const renewalQuerySchema = z
     year: z.coerce.number().int().min(1900).max(2100).optional(),
     status: z.string().max(30).optional(),
     search: z.string().max(100).optional(),
+    date: z.string().max(50).optional(),
   })
   .passthrough();

@@ -147,6 +147,7 @@ export const renewalService = {
     year?: number | string;
     status?: string;
     search?: string;
+    date?: string;
   }) => {
     const res = await api.get<ApiResponse<MembershipRenewal[]>>('/renewals', { params });
     return res.data;
@@ -176,8 +177,8 @@ export const renewalService = {
 
 // Dashboard API
 export const dashboardService = {
-  getStats: async () => {
-    const res = await api.get<ApiResponse<DashboardStats>>('/dashboard/stats');
+  getStats: async (params?: { date?: string }) => {
+    const res = await api.get<ApiResponse<DashboardStats>>('/dashboard/stats', { params });
     return res.data;
   },
 };

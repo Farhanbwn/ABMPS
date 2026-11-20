@@ -82,4 +82,19 @@ export interface DashboardStats {
       serialNo: number;
     };
   }>;
+  todayRenewals?: Array<{
+    _id: string;
+    serialNo: number;
+    membershipYear: number;
+    billId: string;
+    renewalDate: string;
+    status: MembershipStatusType;
+    memberId: {
+      _id: string;
+      nameEnglish: string;
+      nameBengali: string;
+      serialNo: number;
+    };
+  }>;
+  todayRenewalsCount?: number;
 }

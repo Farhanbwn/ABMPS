@@ -34,7 +34,7 @@ export const getAllRenewals = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const { page, limit, year, status, search } = req.query;
+    const { page, limit, year, status, search, date } = req.query;
 
     const result = await RenewalService.getAllRenewals({
       page: page ? Number(page) : 1,
@@ -42,6 +42,7 @@ export const getAllRenewals = async (
       year: year ? Number(year) : undefined,
       status: status as string,
       search: search as string,
+      date: date as string,
     });
 
     res.status(200).json({

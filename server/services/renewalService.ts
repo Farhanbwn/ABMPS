@@ -153,6 +153,7 @@ export class RenewalService {
     year?: number;
     status?: string;
     search?: string;
+    date?: string;
   }) {
     const page = Math.max(1, Number(params.page) || 1);
     const limit = Math.max(1, Math.min(100, Number(params.limit) || 25));
@@ -166,6 +167,40 @@ export class RenewalService {
 
     if (params.status && params.status !== 'All' && typeof params.status === 'string') {
       query.status = params.status;
+    }
+
+    if (params.date && typeof params.date === 'string' && params.date.trim()) {
+      const dateStr = params.date.trim();
+      let targetDate = new Date();
+      if (dateStr !== 'today') {
+        const parts = dateStr.split('-').map(Number);
+        if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])) {
+          targetDate = new Date(parts[0], parts[1] - 1, parts[2]);
+        } else {
+          const parsed = new Date(dateStr);
+          if (!isNaN(parsed.getTime())) targetDate = parsed;
+        }
+      }
+
+      if (!isNaN(targetDate.getTime())) {
+        const localStart = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 0, 0, 0, 0);
+        const localEnd = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 23, 59, 59, 999);
+        const utcStart = new Date(Date.UTC(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 0, 0, 0, 0));
+        const utcEnd = new Date(Date.UTC(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 23, 59, 59, 999));
+
+        const minStart = new Date(Math.min(localStart.getTime(), utcStart.getTime()));
+        const maxEnd = new Date(Math.max(localEnd.getTime(), utcEnd.getTime()));
+
+        const dateCondition = {
+          $or: [
+            { renewalDate: { $gte: minStart, $lte: maxEnd } },
+            { createdAt: { $gte: minStart, $lte: maxEnd } },
+          ],
+        };
+
+        query.$and = query.$and || [];
+        query.$and.push(dateCondition);
+      }
     }
 
     if (params.search && typeof params.search === 'string' && params.search.trim()) {
@@ -190,7 +225,12 @@ export class RenewalService {
       if (!isNaN(numTerm) && numTerm > 0) {
         orConditions.push({ serialNo: numTerm });
       }
-      query.$or = orConditions;
+
+      if (query.$and) {
+        query.$and.push({ $or: orConditions });
+      } else {
+        query.$or = orConditions;
+      }
     }
 
     const [renewals, total] = await Promise.all([

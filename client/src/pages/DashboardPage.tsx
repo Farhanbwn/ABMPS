@@ -224,25 +224,34 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Recently Renewed Members */}
+        {/* Today's Membership Renewals */}
         <div className="bg-white rounded-xl border border-[#E3E3E3] shadow-2xs overflow-hidden">
           <div className="p-4 sm:p-5 border-b border-[#E3E3E3] flex items-center justify-between bg-[#F5F5F5]">
             <div>
-              <h3 className="text-sm font-bold text-[#171717]">Recent Membership Renewals</h3>
-              <p className="text-[11px] text-[#555555]">Latest renewal transactions</p>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-bold text-[#171717]">Today's Membership Renewals</h3>
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#E8F5EF] text-[#16845B] border border-[#16845B]/20">
+                  {stats.todayRenewalsCount ?? (stats.todayRenewals?.length ?? stats.recentRenewals?.length ?? 0)} Today
+                </span>
+              </div>
+              <p className="text-[11px] text-[#555555]">
+                Total renewal transactions for {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+              </p>
             </div>
             <Link
-              to="/renewals"
+              to="/renewals?date=today"
               className="text-xs font-semibold text-[#C92812] hover:text-[#A91F0D] inline-flex items-center gap-1"
+              title="View all renewals recorded today"
             >
               <span>View All</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="divide-y divide-[#E3E3E3]">
-            {stats.recentRenewals && stats.recentRenewals.length > 0 ? (
-              stats.recentRenewals.map((r) => (
+          <div className="divide-y divide-[#E3E3E3] max-h-[380px] overflow-y-auto">
+            {(stats.todayRenewals || stats.recentRenewals) &&
+            (stats.todayRenewals || stats.recentRenewals)!.length > 0 ? (
+              (stats.todayRenewals || stats.recentRenewals)!.map((r) => (
                 <div
                   key={r._id}
                   className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-[#FAF9F7] transition-colors"
@@ -255,20 +264,37 @@ export const DashboardPage: React.FC = () => {
                       <p className="text-sm font-semibold text-[#171717] leading-snug">
                         {r.memberId?.nameEnglish || r.memberId?.nameBengali || `Member #${r.serialNo}`}
                       </p>
-                      <p className="text-xs font-mono text-[#777777]">{r.billId}</p>
+                      {r.memberId?.nameBengali && r.memberId?.nameEnglish && (
+                        <p className="text-xs text-[#555555] font-bengali leading-none mt-0.5">
+                          {r.memberId.nameBengali}
+                        </p>
+                      )}
+                      <p className="text-xs font-mono text-[#777777] mt-0.5">{r.billId}</p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <span className="text-xs font-bold text-[#171717]">Year {r.membershipYear}</span>
-                    <p className="text-[10px] text-[#777777]">
-                      {new Date(r.renewalDate).toLocaleDateString('en-GB')}
+                    <span className="text-xs font-bold px-2 py-0.5 rounded bg-[#FBE9E6] text-[#C92812] border border-[#C92812]/20 font-mono">
+                      Year {r.membershipYear}
+                    </span>
+                    <p className="text-[10px] text-[#777777] mt-1 font-mono">
+                      {new Date(r.renewalDate).toLocaleDateString('en-GB', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
                     </p>
                   </div>
                 </div>
               ))
             ) : (
               <div className="p-8 text-center text-xs text-[#777777]">
-                No renewal records found.
+                <p className="font-medium text-[#171717]">No membership renewals recorded today.</p>
+                <Link
+                  to="/renewals"
+                  className="text-xs font-semibold text-[#C92812] hover:underline mt-1.5 inline-block"
+                >
+                  View All Historical Renewals →
+                </Link>
               </div>
             )}
           </div>
