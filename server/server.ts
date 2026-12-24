@@ -131,10 +131,14 @@ app.use(errorHandler);
 
 // Start Server when run directly
 if (require.main === module) {
-  connectDB();
-  const server = app.listen(PORT, () => {
-    console.log(`[Server] MMS API Server running on port ${PORT} in ${process.env.NODE_ENV || 'development'} mode`);
-  });
+  const startServer = async () => {
+    await connectDB();
+    app.listen(PORT, () => {
+      console.log(`[Server] MMS API Server running on port ${PORT} in ${process.env.NODE_ENV || 'development'} mode`);
+    });
+  };
+
+  startServer();
 
   // Handle unhandled rejections
   process.on('unhandledRejection', (err: any) => {

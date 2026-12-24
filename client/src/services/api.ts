@@ -148,6 +148,8 @@ export const renewalService = {
     status?: string;
     search?: string;
     date?: string;
+    startDate?: string;
+    endDate?: string;
   }) => {
     const res = await api.get<ApiResponse<MembershipRenewal[]>>('/renewals', { params });
     return res.data;

@@ -44,10 +44,12 @@ export const updateRenewalSchema = z
 export const renewalQuerySchema = z
   .object({
     page: z.coerce.number().int().min(1).optional().default(1),
-    limit: z.coerce.number().int().min(1).max(100).optional().default(25),
+    limit: z.coerce.number().int().min(1).max(300).optional().default(25),
     year: z.coerce.number().int().min(1900).max(2100).optional(),
     status: z.string().max(30).optional(),
     search: z.string().max(100).optional(),
     date: z.string().max(50).optional(),
+    startDate: z.string().max(50).optional(),
+    endDate: z.string().max(50).optional(),
   })
   .passthrough();

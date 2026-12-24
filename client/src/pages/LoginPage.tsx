@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { api } from '../services/api';
 import { Lock, User, Loader2, Eye, EyeOff } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
@@ -18,6 +19,13 @@ export const LoginPage: React.FC = () => {
 
   const from = (location.state as any)?.from?.pathname || '/dashboard';
 
+  // Wake up the backend server (e.g. Render free tier cold start) while the user types credentials
+  useEffect(() => {
+    api.get('/health').catch(() => {
+      // Ignore warm-up errors silently
+    });
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
@@ -33,8 +41,20 @@ export const LoginPage: React.FC = () => {
       success('Logged in successfully as Administrator.');
       navigate(from, { replace: true });
     } catch (err: any) {
-      const msg =
-        err.response?.data?.message || 'Invalid username or password. Please try again.';
+      let msg = 'Unable to sign in right now. Please try again.';
+
+      if (err.response?.data?.message) {
+        msg = err.response.data.message;
+      } else if (!err.response) {
+        msg =
+          'Cannot reach the server right now. It may be waking up — please wait a few seconds and try again.';
+      } else if (err.response.status >= 500) {
+        msg =
+          'Server is starting up or temporarily unavailable. Please wait a few seconds and try again.';
+      } else if (err.response.status === 401) {
+        msg = 'Invalid username or password. Please try again.';
+      }
+
       setErrorMessage(msg);
     } finally {
       setIsLoading(false);

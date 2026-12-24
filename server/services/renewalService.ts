@@ -154,9 +154,11 @@ export class RenewalService {
     status?: string;
     search?: string;
     date?: string;
+    startDate?: string;
+    endDate?: string;
   }) {
     const page = Math.max(1, Number(params.page) || 1);
-    const limit = Math.max(1, Math.min(100, Number(params.limit) || 25));
+    const limit = Math.max(1, Math.min(300, Number(params.limit) || 25));
     const skip = (page - 1) * limit;
 
     const query: any = {};
@@ -169,7 +171,31 @@ export class RenewalService {
       query.status = params.status;
     }
 
-    if (params.date && typeof params.date === 'string' && params.date.trim()) {
+    const parseDateBoundary = (raw: string, endOfDay: boolean): Date | null => {
+      const parts = raw.trim().split('-').map(Number);
+      if (parts.length === 3 && !parts.some((n) => isNaN(n))) {
+        return endOfDay
+          ? new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 23, 59, 59, 999))
+          : new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 0, 0, 0, 0));
+      }
+      const parsed = new Date(raw);
+      return isNaN(parsed.getTime()) ? null : parsed;
+    };
+
+    if ((params.startDate && params.startDate.trim()) || (params.endDate && params.endDate.trim())) {
+      const range: Record<string, Date> = {};
+      if (params.startDate && params.startDate.trim()) {
+        const start = parseDateBoundary(params.startDate, false);
+        if (start) range.$gte = start;
+      }
+      if (params.endDate && params.endDate.trim()) {
+        const end = parseDateBoundary(params.endDate, true);
+        if (end) range.$lte = end;
+      }
+      if (Object.keys(range).length > 0) {
+        query.renewalDate = range;
+      }
+    } else if (params.date && typeof params.date === 'string' && params.date.trim()) {
       const dateStr = params.date.trim();
       let targetDate = new Date();
       if (dateStr !== 'today') {

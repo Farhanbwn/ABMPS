@@ -35,12 +35,18 @@ export const RenewalsPage: React.FC = () => {
   const [year, setYear] = useState<string>('');
   const [status, setStatus] = useState<string>('All');
   const [dateFilter, setDateFilter] = useState<string>(searchParams.get('date') || '');
+  const [startDate, setStartDate] = useState<string>(searchParams.get('startDate') || '');
+  const [endDate, setEndDate] = useState<string>(searchParams.get('endDate') || '');
 
   // Synchronize state when URL query params change
   useEffect(() => {
     const urlDate = searchParams.get('date') || '';
-    if (urlDate !== dateFilter) {
+    const urlStartDate = searchParams.get('startDate') || '';
+    const urlEndDate = searchParams.get('endDate') || '';
+    if (urlDate !== dateFilter || urlStartDate !== startDate || urlEndDate !== endDate) {
       setDateFilter(urlDate);
+      setStartDate(urlStartDate);
+      setEndDate(urlEndDate);
       setPagination((prev) => ({ ...prev, page: 1 }));
     }
   }, [searchParams]);
@@ -62,7 +68,9 @@ export const RenewalsPage: React.FC = () => {
         search: debouncedSearch,
         year: year ? Number(year) : undefined,
         status: status === 'All' ? undefined : status,
-        date: dateFilter || undefined,
+        date: startDate || endDate ? undefined : dateFilter || undefined,
+        startDate: startDate || undefined,
+        endDate: endDate || undefined,
       });
 
       setRenewals(res.data);
@@ -74,7 +82,7 @@ export const RenewalsPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [pagination.page, pagination.limit, debouncedSearch, year, status, dateFilter, error]);
+  }, [pagination.page, pagination.limit, debouncedSearch, year, status, dateFilter, startDate, endDate, error]);
 
   useEffect(() => {
     fetchRenewals();
@@ -85,15 +93,21 @@ export const RenewalsPage: React.FC = () => {
     setYear('');
     setStatus('All');
     setDateFilter('');
+    setStartDate('');
+    setEndDate('');
     setPagination((prev) => ({ ...prev, page: 1 }));
     setSearchParams({}, { replace: true });
   };
 
   const handleSetDateFilter = (newDate: string) => {
     setDateFilter(newDate);
+    setStartDate('');
+    setEndDate('');
     setPagination((prev) => ({ ...prev, page: 1 }));
     setSearchParams(
       (prev) => {
+        prev.delete('startDate');
+        prev.delete('endDate');
         if (newDate) {
           prev.set('date', newDate);
         } else {
@@ -104,6 +118,31 @@ export const RenewalsPage: React.FC = () => {
       { replace: true }
     );
   };
+
+  const handleSetDateRange = (newStart: string, newEnd: string) => {
+    setDateFilter('');
+    setStartDate(newStart);
+    setEndDate(newEnd);
+    setPagination((prev) => ({ ...prev, page: 1 }));
+    setSearchParams(
+      (prev) => {
+        prev.delete('date');
+        if (newStart) prev.set('startDate', newStart);
+        else prev.delete('startDate');
+        if (newEnd) prev.set('endDate', newEnd);
+        else prev.delete('endDate');
+        return prev;
+      },
+      { replace: true }
+    );
+  };
+
+  const formatDisplayDate = (isoDate: string) =>
+    new Date(`${isoDate}T00:00:00`).toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
 
   const yearsList = Array.from({ length: 10 }, (_, i) => currentYear - i);
 
@@ -137,8 +176,8 @@ export const RenewalsPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-[#E3E3E3]">
-          {/* Quick Date Filters */}
-          <div className="flex items-center gap-1.5">
+          {/* Quick Date & Range Filters */}
+          <div className="flex flex-wrap items-center gap-1.5">
             <label className="text-xs font-semibold text-[#555555] flex items-center gap-1">
               <Clock className="w-3.5 h-3.5" />
               <span>Renewal Date:</span>
@@ -154,12 +193,28 @@ export const RenewalsPage: React.FC = () => {
             >
               Today
             </button>
-            <input
-              type="date"
-              value={dateFilter === 'today' ? new Date().toISOString().split('T')[0] : dateFilter}
-              onChange={(e) => handleSetDateFilter(e.target.value)}
-              className="text-xs bg-[#F5F5F5] border border-[#E3E3E3] rounded-md px-2 py-1.5 focus:outline-none focus:border-[#C92812] text-[#171717] font-medium"
-            />
+            <div className="flex items-center gap-1">
+              <span className="text-[11px] font-semibold text-[#777777]">From</span>
+              <input
+                type="date"
+                aria-label="Renewal start date"
+                value={startDate}
+                max={endDate || undefined}
+                onChange={(e) => handleSetDateRange(e.target.value, endDate)}
+                className="text-xs bg-[#F5F5F5] border border-[#E3E3E3] rounded-md px-2 py-1.5 focus:outline-none focus:border-[#C92812] text-[#171717] font-medium"
+              />
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-[11px] font-semibold text-[#777777]">To</span>
+              <input
+                type="date"
+                aria-label="Renewal end date"
+                value={endDate}
+                min={startDate || undefined}
+                onChange={(e) => handleSetDateRange(startDate, e.target.value)}
+                className="text-xs bg-[#F5F5F5] border border-[#E3E3E3] rounded-md px-2 py-1.5 focus:outline-none focus:border-[#C92812] text-[#171717] font-medium"
+              />
+            </div>
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -202,7 +257,7 @@ export const RenewalsPage: React.FC = () => {
             </select>
           </div>
 
-          {(Boolean(search) || Boolean(year) || status !== 'All' || Boolean(dateFilter)) && (
+          {(Boolean(search) || Boolean(year) || status !== 'All' || Boolean(dateFilter) || Boolean(startDate) || Boolean(endDate)) && (
             <button
               onClick={handleResetFilters}
               className="inline-flex items-center gap-1 text-xs font-semibold text-[#C62828] hover:underline ml-auto cursor-pointer"
@@ -214,22 +269,44 @@ export const RenewalsPage: React.FC = () => {
         </div>
 
         {/* Date Filter Active Information Banner */}
-        {dateFilter && (
+        {(dateFilter || startDate || endDate) && (
           <div className="bg-[#E8F5EF] border border-[#16845B]/25 rounded-lg px-3 py-2 flex items-center justify-between text-xs text-[#16845B]">
             <span className="font-semibold flex items-center gap-1.5">
               <Clock className="w-4 h-4" />
               <span>
-                Showing {pagination.total} total renewal(s) recorded for{' '}
-                <strong>
-                  {dateFilter === 'today'
-                    ? `Today (${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })})`
-                    : new Date(dateFilter).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
-                </strong>
+                Showing {pagination.total} total renewal(s) recorded{' '}
+                {startDate || endDate ? (
+                  <>
+                    {startDate && endDate ? (
+                      <>
+                        from <strong>{formatDisplayDate(startDate)}</strong> to{' '}
+                        <strong>{formatDisplayDate(endDate)}</strong>
+                      </>
+                    ) : startDate ? (
+                      <>
+                        from <strong>{formatDisplayDate(startDate)}</strong> onwards
+                      </>
+                    ) : (
+                      <>
+                        up to <strong>{formatDisplayDate(endDate)}</strong>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    for{' '}
+                    <strong>
+                      {dateFilter === 'today'
+                        ? `Today (${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })})`
+                        : formatDisplayDate(dateFilter)}
+                    </strong>
+                  </>
+                )}
               </span>
             </span>
             <button
               type="button"
-              onClick={() => handleSetDateFilter('')}
+              onClick={() => handleSetDateRange('', '')}
               className="text-xs font-bold underline hover:text-[#116847] cursor-pointer"
             >
               Clear Date Filter
@@ -371,6 +448,8 @@ export const RenewalsPage: React.FC = () => {
               <option value={25}>25</option>
               <option value={50}>50</option>
               <option value={100}>100</option>
+              <option value={200}>200</option>
+              <option value={300}>300</option>
             </select>
             <span>
               Showing {renewals.length > 0 ? (pagination.page - 1) * pagination.limit + 1 : 0} to{' '}
